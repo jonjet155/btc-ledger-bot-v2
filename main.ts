@@ -238,7 +238,11 @@ function causalLine(idx: number, t: number, open: bigint, close: bigint, closeNu
       }
     }
   }
-  if (!issued && localStep === 36 && idx === 0 && !probeDone && flat && entries < 3) {
+  // Probe at the first ETH line at or after local step 36 (exactly step 36
+  // when no candle is missing; a later first line if ETH's step-36 candle is
+  // absent, so a gap in the final window can never leave the bot with zero
+  // trades and therefore prize-ineligible).
+  if (!issued && localStep >= 36 && idx === 0 && !probeDone && flat && entries < 3) {
     if (tryBuy(idx, 20, e, t, true, false)) {
       probeDone = true;
       entries++;
@@ -246,7 +250,7 @@ function causalLine(idx: number, t: number, open: bigint, close: bigint, closeNu
       issued = true;
     }
   }
-  if (!issued && idx === 0 && probeActive && !addDone && confirm(0)) {
+  if (!issued && idx === 0 && probeActive && !addDone && e > 0n && confirm(0)) {
     const pctBig = ((btc - waitingBuys()) * 100n) / e - 1n;
     const pct = Number(pctBig);
     if (pct >= 20 && pct <= 100) {

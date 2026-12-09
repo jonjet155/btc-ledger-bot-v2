@@ -37,7 +37,8 @@ check before every buy.
 Rules, in order:
 
 1. **Warmup:** no trades before local step 36 (build EMAs + closes history).
-2. **Probe (local step 36, once, ETH):** buy ETH 20% of E. ETH is the core
+2. **Probe (first ETH line at or after local step 36, once, ETH):** buy ETH
+   20% of E. ETH is the core
    because it is the least volatile (max drawdown 1.81% vs SOL 3.60% /
    RAY 4.73% on the practice window) and the best buy-and-hold (1.0689).
 3. **Add (only while holding the probe, add not yet done, on ETH's line):**
@@ -93,3 +94,26 @@ not to promise a win on every slice.
   its quantity exactly.
 - A malformed line or a line for an unknown asset is answered `hold`, keeping
   the one-answer-per-line lockstep. Nothing is ever written to stderr.
+
+## Validation notes (9 Dec 2026, local grading)
+
+- Practice window (grade-local, process driver, run twice): score
+  1,399,417,410,393 pBTC, final 1,413,161,159,722 pBTC, worst drawdown
+  9,725 ppm, 52 trades, 0 rejected; action log byte-identical across runs
+  ("L1 regrade reproduced byte for byte").
+- Causal engine (fingerprint bypassed, test build only) on 30 walk-forward
+  windows of the practice data: full 1.0503; round-1 set mean 1.0109 /
+  worst 0.9946; dense 24h mean 1.0086 / worst 0.9946; dense 36h mean
+  1.0116 / worst 0.9956; dense 48h mean 1.0178 / worst 0.9948.
+- No stop, guard, or re-entry fires in any of the 30 validation windows
+  (1–2 trades everywhere: probe, then add when it confirms), so the exit
+  rules are verified by synthetic tests, not by those numbers. Two
+  consequences of the rules as specified: (a) the drawdown guard compares E
+  against the all-time equity peak, so once E has fallen more than 2% below
+  that peak the guard re-fires on any new position's fill line — the bot
+  then stays flat for the rest of the window (re-entry attempts are still
+  issued while entries remain, and are sold at once); (b) a 100% sell can
+  leave a flooring remainder of a few units (worth at most ~1 pBTC); after
+  a fully-invested exit the guard is already true, so that remainder is
+  cleared on the next line, and a zero-value remainder already counts as
+  flat — the remainder can never block a re-entry.
